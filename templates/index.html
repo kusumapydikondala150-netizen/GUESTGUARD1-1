@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Security System</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: white;
+}
+
+/* LOGIN SCREEN */
+#loginPage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.login-box {
+    background: rgba(255,255,255,0.1);
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+.login-box input {
+    margin: 10px;
+    padding: 10px;
+    width: 80%;
+    border-radius: 8px;
+    border: none;
+}
+
+.login-box button {
+    padding: 10px 20px;
+    background: linear-gradient(90deg, #ff416c, #ff4b2b);
+    border: none;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* DASHBOARD */
+#dashboardPage {
+    display: none;
+}
+
+header {
+    text-align: center;
+    padding: 15px;
+    background: linear-gradient(90deg, #ff416c, #ff4b2b);
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 20px;
+}
+
+.card {
+    background: rgba(255,255,255,0.1);
+    padding: 20px;
+    border-radius: 15px;
+}
+
+.chart {
+    height: 150px;
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+/* ALERT */
+.alert-box {
+    position: fixed;
+    top: 20px;
+    right: -300px;
+    background: red;
+    padding: 15px;
+    border-radius: 10px;
+    transition: 0.5s;
+}
+
+.alert-box.show {
+    right: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+    <div class="login-box">
+        <h2>🔐 Login</h2>
+        <input type="text" placeholder="Username">
+        <input type="password" placeholder="Password">
+        <br>
+        <button onclick="login()">Login</button>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardPage">
+
+<header>🚨 AI Security Dashboard</header>
+
+<div class="dashboard">
+
+    <div class="card">
+        <h3>Threat Detection</h3>
+        <p id="status">✔ Safe</p>
+        <button onclick="detect()">Run AI Scan</button>
+    </div>
+
+    <div class="card">
+        <h3>Analytics</h3>
+        <div class="chart"></div>
+        <p>Threat trends visualization</p>
+    </div>
+
+    <div class="card">
+        <h3>AI Explanation</h3>
+        <p>This system uses behavior analysis to detect unusual activities in hospitality environments.</p>
+    </div>
+
+</div>
+
+</div>
+
+<div id="alertBox" class="alert-box">🚨 Threat Detected!</div>
+
+<script>
+async function login() {
+    const usernameInput = document.querySelector('input[type="text"]');
+    const passwordInput = document.querySelector('input[type="password"]');
+    const loginButton = document.querySelector('.login-box button');
+
+    const username = usernameInput.value;
+    const password = passwordInput.value;
+
+    if (!username || !password) {
+        alert("Please enter both username and password");
+        return;
+    }
+
+    loginButton.innerText = "Logging in...";
+    loginButton.disabled = true;
+
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            window.location.href = "/dashboard";
+        } else {
+            alert(data.message || "Login failed");
+            loginButton.innerText = "Login";
+            loginButton.disabled = false;
+        }
+    } catch (error) {
+        console.error("Login error:", error);
+        alert("An error occurred during login. Please try again.");
+        loginButton.innerText = "Login";
+        loginButton.disabled = false;
+    }
+}
+
+async function detect() {
+    let status = document.getElementById("status");
+    let alertBox = document.getElementById("alertBox");
+    let aiExplanation = document.querySelector(".card:last-child p");
+
+    status.innerHTML = "🔍 Analyzing...";
+    status.style.color = "orange";
+
+    const description = "Suspicious person loitering near the entrance with a large bag."; // Example description
+
+    try {
+        const response = await fetch('http://127.0.0.1:5000/analyze_threat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ description: description })
+        });
+
+        const data = await response.json();
+
+        if (data.analysis) {
+            status.innerHTML = "⚠ Analysis Complete";
+            status.style.color = "red";
+            aiExplanation.innerHTML = `<strong>AI Analysis:</strong><br/> ${data.analysis}`;
+            alertBox.classList.add("show");
+
+            // VOICE ALERT
+            let speech = new SpeechSynthesisUtterance("Security alert! AI Analysis complete. Please check the dashboard.");
+            speechSynthesis.speak(speech);
+
+            setTimeout(() => alertBox.classList.remove("show"), 5000);
+        } else if (data.error) {
+            status.innerHTML = "❌ AI Error";
+            status.style.color = "red";
+            aiExplanation.innerHTML = `<strong>Backend Error:</strong> ${data.error}`;
+        }
+    } catch (err) {
+        status.innerHTML = "❌ Connection Error";
+        status.style.color = "red";
+        aiExplanation.innerHTML = `<strong>Network/Server Error:</strong> ${err.message}. <br/>Make sure the Flask server (app.py) is running.`;
+    }
+}
+</script>
+
+</body>
+</html>
